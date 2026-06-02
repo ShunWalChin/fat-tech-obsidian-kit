@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>forge · painel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #13110f; --bg-elev: #1a1815; --bg-card: #181613;
+    --text: #eae3d2; --text-dim: #9a9186; --text-faint: #6a6359;
+    --accent: #d4a24c; --accent-dim: #8a6c34;
+    --border: #2a2620; --ok: #8fb174;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; font-size: 15px; line-height: 1.55; }
+  button { font: inherit; color: var(--accent); background: none; border: 1px solid var(--accent-dim); padding: 8px 14px; border-radius: 3px; cursor: pointer; }
+  button:hover { background: var(--accent); color: var(--bg); }
+  .container { max-width: 900px; margin: 0 auto; padding: 48px 32px; }
+  header.topo { padding-bottom: 32px; border-bottom: 1px solid var(--border); margin-bottom: 48px; }
+  .brand { font-family: 'Newsreader', serif; font-style: italic; font-size: 42px; letter-spacing: -0.02em; }
+  .brand::after { content: '.'; color: var(--accent); }
+  .status-linha { color: var(--text-dim); font-size: 14px; margin-top: 6px; }
+  section.card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 28px; margin-bottom: 24px; }
+  section.card h2 { font-family: 'Newsreader', serif; font-weight: 500; font-size: 22px; margin-bottom: 18px; }
+  .onboarding { text-align: center; padding: 80px 32px; }
+  .onboarding h1 { font-family: 'Newsreader', serif; font-style: italic; font-size: 56px; margin-bottom: 12px; }
+  .onboarding h1::after { content: '.'; color: var(--accent); }
+  .onboarding p { color: var(--text-dim); margin-bottom: 32px; max-width: 480px; margin-left: auto; margin-right: auto; }
+  .barra { display: flex; align-items: center; gap: 14px; margin: 10px 0; font-size: 14px; }
+  .barra .trilho { flex: 1; height: 8px; background: var(--bg-elev); border-radius: 4px; overflow: hidden; }
+  .barra .preenchido { height: 100%; background: var(--accent); }
+  .acao { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .acao:last-child { border-bottom: 0; }
+  .acao .check { font-size: 18px; color: var(--text-faint); cursor: pointer; user-select: none; }
+  .acao .check.ok { color: var(--ok); }
+  .acao .titulo { flex: 1; }
+  .acao .progresso { color: var(--text-dim); font-size: 13px; font-feature-settings: 'tnum'; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; }
+  .modal-bg.ativo { display: flex; }
+  .modal { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 6px; padding: 32px; min-width: 400px; max-width: 560px; }
+  .modal h3 { font-family: 'Newsreader', serif; margin-bottom: 18px; }
+  .modal label { display: block; margin-bottom: 12px; color: var(--text-dim); font-size: 13px; }
+  .modal input, .modal select { width: 100%; padding: 8px 10px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 3px; font: inherit; margin-top: 4px; }
+  .modal .botoes { display: flex; gap: 12px; justify-content: flex-end; margin-top: 22px; }
+  strong { font-weight: 600; color: var(--text); }
+  em { color: var(--text-dim); }
+</style>
+</head>
+<body>
+  <div id="onboarding" class="onboarding">
+    <h1>forge</h1>
+    <p>Painel de execucao de negocio. Le seu vault Obsidian localmente. Zero nuvem.</p>
+    <button id="btn-escolher-vault">Escolher meu vault Obsidian</button>
+  </div>
+
+  <div id="app" class="container" style="display:none">
+    <header class="topo">
+      <div class="brand">forge</div>
+      <div class="status-linha" id="status-linha">carregando...</div>
+    </header>
+    <section class="card" id="s-3ps"><h2>Os 3 Ps</h2><div id="conteudo-3ps"></div></section>
+    <section class="card" id="s-metas"><h2>Matematica do resultado</h2><div id="conteudo-metas"></div><button id="btn-registrar">+ registrar progresso</button></section>
+    <section class="card" id="s-acoes"><h2>Acoes macro</h2><div id="conteudo-acoes"></div></section>
+    <section class="card" id="s-next"><h2>Proximo passo sugerido</h2><div id="conteudo-next"></div></section>
+    <section class="card" id="s-contexto"><h2>Contexto vivo</h2><div id="conteudo-contexto"></div></section>
+  </div>
+
+  <div class="modal-bg" id="modal-bg">
+    <div class="modal">
+      <h3>Registrar progresso</h3>
+      <label>Tipo<select id="modal-tipo">
+        <option value="lead_captado">Lead captado</option>
+        <option value="reuniao_realizada">Reuniao realizada</option>
+        <option value="cliente_fechado">Cliente fechado</option>
+        <option value="conteudo_publicado">Conteudo publicado</option>
+        <option value="alcance_manual">Alcance manual</option>
+      </select></label>
+      <label>Quantidade / valor (opcional)<input type="number" id="modal-qtd" value="1" /></label>
+      <label>Nota (opcional)<input type="text" id="modal-nota" /></label>
+      <div class="botoes"><button id="modal-cancelar">Cancelar</button><button id="modal-salvar">Salvar</button></div>
+    </div>
+  </div>
+
+  <script>
+/* ========= Config ========= */
+const AREA = '04 - Negocio';
+const DB_NAME = 'forge-vault';
+const DB_KEY = 'dirHandle';
+
+/* ========= IndexedDB ========= */
+function openDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('store');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function saveHandle(h) {
+  const db = await openDb();
+  const tx = db.transaction('store', 'readwrite');
+  tx.objectStore('store').put(h, DB_KEY);
+  return new Promise((r) => tx.oncomplete = r);
+}
+async function loadHandle() {
+  const db = await openDb();
+  const tx = db.transaction('store', 'readonly');
+  return new Promise((resolve) => {
+    const r = tx.objectStore('store').get(DB_KEY);
+    r.onsuccess = () => resolve(r.result || null);
+  });
+}
+
+/* ========= FS Access ========= */
+async function pickVault() {
+  const handle = await window.showDirectoryPicker({ id: 'forge-vault', mode: 'readwrite' });
+  await saveHandle(handle);
+  return handle;
+}
+async function ensurePermission(handle) {
+  const o = { mode: 'readwrite' };
+  if ((await handle.queryPermission(o)) === 'granted') return true;
+  return (await handle.requestPermission(o)) === 'granted';
+}
+async function getArea(vault) {
+  return vault.getDirectoryHandle(AREA, { create: true });
+}
+async function readText(dir, name) {
+  try {
+    const fh = await dir.getFileHandle(name);
+    const f = await fh.getFile();
+    return await f.text();
+  } catch { return null; }
+}
+async function writeText(dir, name, text) {
+  const fh = await dir.getFileHandle(name, { create: true });
+  const w = await fh.createWritable();
+  await w.write(text);
+  await w.close();
+}
+
+/* ========= Frontmatter parse/serialize ========= */
+function parseFrontmatter(text) {
+  const m = (text || '').match(/^---\s*\n([\s\S]*?)^---\s*\n?([\s\S]*)$/m);
+  if (!m) return { meta: {}, body: text || '' };
+  try { return { meta: parseYaml(m[1]), body: m[2] }; }
+  catch { return { meta: {}, body: text || '' }; }
+}
+
+function parseYaml(raw) {
+  const lines = raw.split('\n').filter(l => l.trim() !== '' && !l.trim().startsWith('#'));
+  const root = {};
+  const stack = [{ indent: -1, obj: root, lastKey: null }];
+  for (const line of lines) {
+    const indent = line.length - line.trimStart().length;
+    const trimmed = line.trim();
+    while (stack[stack.length - 1].indent >= indent) stack.pop();
+    const top = stack[stack.length - 1];
+    if (trimmed.startsWith('- ')) {
+      const rest = trimmed.slice(2);
+      if (rest.includes(':') && !rest.startsWith('"')) {
+        const [k, ...v] = rest.split(':');
+        const obj = { [k.trim()]: coerce(v.join(':').trim()) };
+        if (!Array.isArray(top.obj[top.lastKey])) top.obj[top.lastKey] = [];
+        top.obj[top.lastKey].push(obj);
+        stack.push({ indent, obj, lastKey: k.trim() });
+      } else {
+        if (!Array.isArray(top.obj[top.lastKey])) top.obj[top.lastKey] = [];
+        top.obj[top.lastKey].push(coerce(rest));
+      }
+    } else {
+      const colon = trimmed.indexOf(':');
+      const k = trimmed.slice(0, colon).trim();
+      const v = trimmed.slice(colon + 1).trim();
+      top.lastKey = k;
+      if (v === '') {
+        top.obj[k] = {};
+        stack.push({ indent, obj: top.obj[k], lastKey: null });
+      } else {
+        top.obj[k] = coerce(v);
+      }
+    }
+  }
+  return root;
+}
+
+function coerce(v) {
+  if (v === '' || v == null) return null;
+  if (v === 'true') return true;
+  if (v === 'false') return false;
+  if (/^-?\d+$/.test(v)) return parseInt(v, 10);
+  if (/^-?\d+\.\d+$/.test(v)) return parseFloat(v);
+  if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) return v.slice(1, -1);
+  return v;
+}
+
+function serializeFrontmatter(meta, body) {
+  return `---\n${dumpYaml(meta)}---\n\n${(body || '').trimStart()}`;
+}
+function dumpYaml(obj, indent = 0) {
+  const pad = '  '.repeat(indent);
+  let out = '';
+  for (const k of Object.keys(obj)) {
+    const v = obj[k];
+    if (Array.isArray(v)) {
+      out += `${pad}${k}:\n`;
+      for (const item of v) {
+        if (typeof item === 'object' && item !== null) {
+          const ks = Object.keys(item);
+          out += `${pad}  - ${ks[0]}: ${fmtScalar(item[ks[0]])}\n`;
+          for (let i = 1; i < ks.length; i++) out += `${pad}    ${ks[i]}: ${fmtScalar(item[ks[i]])}\n`;
+        } else {
+          out += `${pad}  - ${fmtScalar(item)}\n`;
+        }
+      }
+    } else if (typeof v === 'object' && v !== null) {
+      out += `${pad}${k}:\n${dumpYaml(v, indent + 1)}`;
+    } else {
+      out += `${pad}${k}: ${fmtScalar(v)}\n`;
+    }
+  }
+  return out;
+}
+function fmtScalar(v) {
+  if (v == null) return '';
+  if (typeof v === 'string' && /[:#\[\]{},]/.test(v)) return `"${v.replace(/"/g, '\\"')}"`;
+  return String(v);
+}
+
+/* ========= Render (DOM seguro) ========= */
+const $ = (id) => document.getElementById(id);
+
+function makeDiv(cls, text) {
+  const d = document.createElement('div');
+  if (cls) d.className = cls;
+  if (text != null) d.textContent = text;
+  return d;
+}
+function makeSpan(cls, text) {
+  const s = document.createElement('span');
+  if (cls) s.className = cls;
+  if (text != null) s.textContent = text;
+  return s;
+}
+function appendLabelValue(parent, label, value) {
+  const row = makeDiv();
+  row.appendChild(makeSpan(null, label + ': '));
+  const strong = document.createElement('strong');
+  strong.textContent = value || '—';
+  row.appendChild(strong);
+  parent.appendChild(row);
+}
+
+function render3Ps(el, d) {
+  el.replaceChildren();
+  const p = d.plano.meta;
+  if (!p.produto) {
+    const em = document.createElement('em');
+    em.textContent = 'Rode `forge plan` pra definir.';
+    el.appendChild(em);
+    return;
+  }
+  appendLabelValue(el, 'Produto', p.produto);
+  appendLabelValue(el, 'Problema', p.problema);
+  appendLabelValue(el, 'Pessoa', p.pessoa);
+}
+
+function renderMetas(el, d) {
+  el.replaceChildren();
+  const m = d.metas.meta;
+  if (!m.funil) {
+    const em = document.createElement('em');
+    em.textContent = 'Sem metas definidas.';
+    el.appendChild(em);
+    return;
+  }
+  const ag = agregarProgresso(d.progressoEventos);
+  for (const e of m.funil) {
+    const atual = ag[e.etapa] ?? 0;
+    const alvo = e.alvo || 0;
+    const pct = Math.min(100, (atual / Math.max(alvo, 1)) * 100);
+    const row = makeDiv('barra');
+    row.appendChild(makeSpan(null, e.etapa));
+    const trilho = makeDiv('trilho');
+    const pre = makeDiv('preenchido');
+    pre.style.width = pct + '%';
+    trilho.appendChild(pre);
+    row.appendChild(trilho);
+    row.appendChild(makeSpan(null, `${atual}/${alvo}`));
+    el.appendChild(row);
+  }
+}
+
+function renderAcoes(el, d) {
+  el.replaceChildren();
+  for (const a of d.acoes) {
+    const row = makeDiv('acao');
+    const check = makeSpan('check' + (a.meta.status === 'concluido' ? ' ok' : ''),
+                           a.meta.status === 'concluido' ? '✓' : '☐');
+    check.dataset.slug = a.meta.slug || '';
+    row.appendChild(check);
+    row.appendChild(makeSpan('titulo', `${a.meta.ordem}. ${a.meta.titulo || ''}`));
+    row.appendChild(makeSpan('progresso', `${a.meta.tarefas_feitas || 0}/${a.meta.tarefas_totais || 0}`));
+    el.appendChild(row);
+  }
+}
+
+function renderProximoPasso(el, d) {
+  el.replaceChildren();
+  const row = makeDiv();
+  for (const a of d.acoes) {
+    if (a.meta.status === 'em_andamento') {
+      const m = (a.body || '').match(/- \[ \] (.+)/);
+      if (m) {
+        const strong = document.createElement('strong');
+        strong.textContent = (a.meta.titulo || '') + ': ';
+        row.appendChild(strong);
+        row.appendChild(document.createTextNode(m[1]));
+        el.appendChild(row);
+        return;
+      }
+    }
+  }
+  for (const a of d.acoes) {
+    if (a.meta.status === 'pendente') {
+      const m = (a.body || '').match(/- \[ \] (.+)/);
+      if (m) {
+        const strong = document.createElement('strong');
+        strong.textContent = (a.meta.titulo || '') + ': ';
+        row.appendChild(strong);
+        row.appendChild(document.createTextNode(m[1]));
+        el.appendChild(row);
+        return;
+      }
+    }
+  }
+  row.textContent = 'Todos os marcos feitos. Inicie novo ciclo.';
+  el.appendChild(row);
+}
+
+function renderContexto(el, d) {
+  el.replaceChildren();
+  const n = d.contexto.meta.projetos_ativos || 0;
+  el.appendChild(makeDiv(null, `${n} projetos ativos detectados.`));
+  const pequeno = makeDiv();
+  pequeno.style.color = 'var(--text-dim)';
+  pequeno.style.fontSize = '13px';
+  pequeno.style.marginTop = '8px';
+  const primeirasLinhas = (d.contexto.body || '').split('\n').slice(0, 10);
+  for (const linha of primeirasLinhas) {
+    const p = document.createElement('div');
+    p.textContent = linha;
+    pequeno.appendChild(p);
+  }
+  el.appendChild(pequeno);
+}
+
+function statusLinha(d) {
+  const ciclo = d.plano.meta.ciclo || '—';
+  const vAtual = d.metas.meta.objetivo?.valor_atual ?? 0;
+  const vAlvo = d.metas.meta.objetivo?.valor_alvo ?? 0;
+  return `Ciclo ${ciclo} · R$ ${vAtual} / R$ ${vAlvo}`;
+}
+
+function agregarProgresso(eventos) {
+  const c = { clientes: 0, reunioes: 0, leads: 0, alcance: 0 };
+  for (const ev of eventos) {
+    if (ev.tipo === 'cliente_fechado') c.clientes++;
+    else if (ev.tipo === 'reuniao_realizada') c.reunioes++;
+    else if (ev.tipo === 'lead_captado') c.leads++;
+    else if (ev.tipo === 'conteudo_publicado') c.alcance++;
+    else if (ev.tipo === 'alcance_manual') {
+      const m = (ev.detalhes || '').match(/(\d+)/);
+      c.alcance += m ? parseInt(m[1], 10) : 0;
+    }
+  }
+  return c;
+}
+
+/* ========= Carga + boot ========= */
+async function listFiles(dir, regex) {
+  const items = [];
+  for await (const [name, h] of dir.entries()) {
+    if (h.kind === 'file' && regex.test(name)) items.push(name);
+  }
+  return items;
+}
+
+async function carregarDados(area) {
+  const [planoText, metasText, contextoText] = await Promise.all([
+    readText(area, '_plano.md'),
+    readText(area, '_metas.md'),
+    readText(area, '_contexto.md'),
+  ]);
+  const plano = parseFrontmatter(planoText || '');
+  const metas = parseFrontmatter(metasText || '');
+  const contexto = parseFrontmatter(contextoText || '');
+
+  const acoesDir = await area.getDirectoryHandle('acoes').catch(() => null);
+  let acoes = [];
+  if (acoesDir) {
+    const nomes = await listFiles(acoesDir, /^\d{2}-.+\.md$/);
+    const lidos = await Promise.all(nomes.map(n => readText(acoesDir, n)));
+    acoes = nomes.map((n, i) => {
+      const { meta, body } = parseFrontmatter(lidos[i] || '');
+      return { filename: n, meta, body };
+    });
+    acoes.sort((a, b) => a.filename.localeCompare(b.filename));
+  }
+
+  const progressoDir = await area.getDirectoryHandle('progresso').catch(() => null);
+  const progressoEventos = [];
+  if (progressoDir) {
+    const nomes = await listFiles(progressoDir, /^\d{4}-\d{2}-\d{2}\.md$/);
+    const lidos = await Promise.all(nomes.map(n => readText(progressoDir, n)));
+    for (const text of lidos) {
+      const { body } = parseFrontmatter(text || '');
+      for (const linha of (body || '').split('\n')) {
+        const m = linha.match(/^- \d{2}:\d{2} — (\w+)(?:\s*\((.*)\))?/);
+        if (m) progressoEventos.push({ tipo: m[1], detalhes: m[2] });
+      }
+    }
+  }
+
+  return { plano, metas, contexto, acoes, progressoEventos };
+}
+
+function mostrarErro(msg, detalhe) {
+  $('status-linha').textContent = 'erro';
+  const root = $('app');
+  // Remove cards existentes (mantém o header)
+  const header = root.querySelector('header.topo');
+  root.replaceChildren();
+  if (header) root.appendChild(header);
+
+  const bloco = document.createElement('section');
+  bloco.className = 'card';
+  const h = document.createElement('h2');
+  h.textContent = 'Não consegui carregar o painel';
+  bloco.appendChild(h);
+  const p = document.createElement('p');
+  p.style.color = 'var(--text-dim)';
+  p.style.marginBottom = '18px';
+  p.textContent = msg;
+  bloco.appendChild(p);
+  if (detalhe) {
+    const det = document.createElement('pre');
+    det.style.color = 'var(--text-faint)';
+    det.style.fontSize = '12px';
+    det.style.marginBottom = '18px';
+    det.style.whiteSpace = 'pre-wrap';
+    det.textContent = detalhe;
+    bloco.appendChild(det);
+  }
+  const acoes = makeDiv();
+  acoes.style.display = 'flex';
+  acoes.style.gap = '12px';
+  const btnOutro = document.createElement('button');
+  btnOutro.textContent = 'Escolher outra pasta';
+  btnOutro.addEventListener('click', async () => {
+    try {
+      const h = await pickVault();
+      await renderApp(h);
+    } catch (e) { console.error(e); }
+  });
+  acoes.appendChild(btnOutro);
+  const btnReload = document.createElement('button');
+  btnReload.textContent = 'Recarregar';
+  btnReload.addEventListener('click', () => location.reload());
+  acoes.appendChild(btnReload);
+  bloco.appendChild(acoes);
+  root.appendChild(bloco);
+}
+
+async function renderApp(vault) {
+  $('onboarding').style.display = 'none';
+  $('app').style.display = 'block';
+  $('status-linha').textContent = 'carregando...';
+  try {
+    const area = await getArea(vault);
+    window._vault = vault;
+    window._area = area;
+    const dados = await carregarDados(area);
+    window._dados = dados;
+    $('status-linha').textContent = statusLinha(dados);
+    render3Ps($('conteudo-3ps'), dados);
+    renderMetas($('conteudo-metas'), dados);
+    renderAcoes($('conteudo-acoes'), dados);
+    renderProximoPasso($('conteudo-next'), dados);
+    renderContexto($('conteudo-contexto'), dados);
+  } catch (err) {
+    console.error('[forge] renderApp falhou:', err);
+    const msg = err.name === 'NotAllowedError'
+      ? 'Sem permissão de acesso ao vault. Clique "Escolher outra pasta" e conceda leitura+escrita.'
+      : 'Erro ao ler o vault. Veja detalhes abaixo e tente recarregar ou escolher outra pasta.';
+    mostrarErro(msg, err.name + ': ' + err.message);
+  }
+}
+
+async function bootstrap() {
+  let handle = await loadHandle();
+  if (handle && await ensurePermission(handle)) {
+    await renderApp(handle);
+  }
+  $('btn-escolher-vault').addEventListener('click', async () => {
+    try {
+      handle = await pickVault();
+      await renderApp(handle);
+    } catch (e) {
+      if (e.name !== 'AbortError') console.error(e);
+    }
+  });
+}
+/* ========= Modal progresso ========= */
+function abrirModal() { $('modal-bg').classList.add('ativo'); }
+function fecharModal() { $('modal-bg').classList.remove('ativo'); }
+
+async function salvarProgresso() {
+  const area = window._area;
+  if (!area) {
+    alert('Vault ainda não carregado. Escolha a pasta do vault antes de registrar progresso.');
+    fecharModal();
+    return;
+  }
+  const tipo = $('modal-tipo').value;
+  const qtd = parseInt($('modal-qtd').value, 10) || 1;
+  const nota = $('modal-nota').value.trim();
+  const agora = new Date();
+  const hh = String(agora.getHours()).padStart(2, '0');
+  const mm = String(agora.getMinutes()).padStart(2, '0');
+  const data = agora.toISOString().slice(0, 10);
+
+  try {
+  const progDir = await area.getDirectoryHandle('progresso', { create: true });
+  const filename = `${data}.md`;
+  let text = await readText(progDir, filename);
+  if (!text) text = `---\ntipo: progresso\ndata: ${data}\neventos: 0\n---\n\n`;
+  const { meta, body } = parseFrontmatter(text);
+  const det = [];
+  if (tipo === 'cliente_fechado') det.push(`valor: R$ ${qtd}`);
+  if (tipo === 'alcance_manual') det.push(`quantidade: ${qtd}`);
+  if (nota) det.push(`nota: ${nota}`);
+  const sufx = det.length ? ` (${det.join(', ')})` : '';
+  const linha = `- ${hh}:${mm} — ${tipo}${sufx}`;
+  meta.eventos = (meta.eventos || 0) + 1;
+  const novoBody = (body || '').trim() + '\n' + linha + '\n';
+  await writeText(progDir, filename, serializeFrontmatter(meta, novoBody));
+
+  await recomputarMetas();
+  fecharModal();
+  await renderApp(window._vault);
+  } catch (err) {
+    console.error('[forge] salvarProgresso falhou:', err);
+    alert('Não consegui salvar o progresso: ' + (err.message || err.name));
+  }
+}
+
+async function recomputarMetas() {
+  const area = window._area;
+  if (!area) return;
+  const metasText = await readText(area, '_metas.md');
+  if (!metasText) return;
+  const { meta, body } = parseFrontmatter(metasText);
+  const progDir = await area.getDirectoryHandle('progresso', { create: true });
+  const eventos = [];
+  for await (const [name, h] of progDir.entries()) {
+    if (h.kind !== 'file' || !name.match(/^\d{4}-\d{2}-\d{2}\.md$/)) continue;
+    const { body: b } = parseFrontmatter(await readText(progDir, name));
+    for (const linha of (b || '').split('\n')) {
+      const m = linha.match(/^- \d{2}:\d{2} — (\w+)(?:\s*\((.*)\))?/);
+      if (m) eventos.push({ tipo: m[1], detalhes: m[2] });
+    }
+  }
+  const ag = agregarProgresso(eventos);
+  if (Array.isArray(meta.funil)) {
+    for (const e of meta.funil) { e.atual = ag[e.etapa] ?? 0; }
+  }
+  let valorTotal = 0;
+  for (const ev of eventos) {
+    if (ev.tipo === 'cliente_fechado') {
+      const m = (ev.detalhes || '').match(/valor:\s*R?\$?\s*(\d+(?:\.\d+)?)/);
+      valorTotal += m ? parseFloat(m[1]) : (meta.funil?.find(x => x.etapa === 'clientes')?.valor_unitario || 0);
+    }
+  }
+  if (meta.objetivo) meta.objetivo.valor_atual = valorTotal;
+  await writeText(area, '_metas.md', serializeFrontmatter(meta, body));
+}
+
+$('btn-registrar').addEventListener('click', abrirModal);
+$('modal-cancelar').addEventListener('click', fecharModal);
+$('modal-salvar').addEventListener('click', salvarProgresso);
+$('modal-bg').addEventListener('click', (e) => { if (e.target.id === 'modal-bg') fecharModal(); });
+
+/* ========= Checkbox acoes ========= */
+document.addEventListener('click', async (e) => {
+  if (!e.target.classList.contains('check')) return;
+  const slug = e.target.dataset.slug;
+  if (!slug) return;
+  const area = window._area;
+  if (!area) return;
+  try {
+  const acoesDir = await area.getDirectoryHandle('acoes');
+  let filename = null;
+  for await (const [name] of acoesDir.entries()) {
+    if (name.includes(slug)) { filename = name; break; }
+  }
+  if (!filename) return;
+  const { meta, body } = parseFrontmatter(await readText(acoesDir, filename));
+  const novoBody = (body || '').replace(/- \[ \]/, '- [x]');
+  if (novoBody === body) return;
+  meta.tarefas_feitas = (meta.tarefas_feitas || 0) + 1;
+  if (meta.tarefas_feitas >= meta.tarefas_totais) meta.status = 'concluido';
+  else if (meta.status === 'pendente') meta.status = 'em_andamento';
+  meta.atualizado = new Date().toISOString().slice(0, 19);
+  await writeText(acoesDir, filename, serializeFrontmatter(meta, novoBody));
+  await renderApp(window._vault);
+  } catch (err) {
+    console.error('[forge] checkbox handler falhou:', err);
+  }
+});
+
+bootstrap();
+  </script>
+</body>
+</html>

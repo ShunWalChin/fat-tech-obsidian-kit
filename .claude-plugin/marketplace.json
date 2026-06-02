@@ -1,0 +1,33 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "obsidian-master-kit",
+  "description": "Kit de skills que transforma uma pasta vazia num vault Obsidian profissional — segundo cerebro + memoria persistente para IA. pt-br.",
+  "owner": {
+    "name": "Rafael Melgaco",
+    "email": "rafael@maudibrasil.com.br"
+  },
+  "plugins": [
+    {
+      "name": "obsidian-master-kit",
+      "description": "Kit completo de second brain: scaffold guiado, curadoria contínua, migração não-destrutiva, organizer com clusters/duplicatas, expand com geração LLM restrita ao vault, e pulse (dashboard localhost com ML — FSRS, recommendations, anomaly detection, privacy-first). 6 skills integradas, 3 slash commands, hook PostToolUse, 100% local.",
+      "version": "1.0.0",
+      "author": {
+        "name": "Rafael Melgaco"
+      },
+      "source": "./",
+      "category": "productivity",
+      "homepage": "https://github.com/melgarafael/obsidian-master-kit",
+      "repository": "https://github.com/melgarafael/obsidian-master-kit",
+      "license": "MIT",
+      "keywords": [
+        "obsidian",
+        "second-brain",
+        "knowledge-management",
+        "ai-memory",
+        "pt-br",
+        "markdown",
+        "zettelkasten"
+      ]
+    }
+  ]
+}

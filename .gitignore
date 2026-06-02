@@ -1,0 +1,30 @@
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# Python bytecode (scripts/ + core/ + skills/)
+__pycache__/
+*.pyc
+*.pyo
+
+# Testes/coverage artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Builds Python
+*.egg-info/
+build/
+dist/
+
+# Ambientes virtuais locais eventuais
+.venv/
+venv/
+
+# Saida de testes do scaffold
+/tmp-vault-test/
+
+# Metadados de execucao (epic-executor, tasks etc.)
+.claude/
+.epic-executor/

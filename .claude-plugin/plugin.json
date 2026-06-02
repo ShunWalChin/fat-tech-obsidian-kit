@@ -1,0 +1,35 @@
+{
+  "name": "obsidian-master-kit",
+  "version": "1.0.0",
+  "description": "Kit completo de skills pra transformar uma pasta em vault Obsidian profissional + dashboard local com ML. 6 skills: init (scaffold), librarian (cura contínua), migrate (adoção não-destrutiva), organizer (clusters/duplicatas), expand (notas-ponte via LLM restrito), pulse (dashboard localhost com FSRS, recommendations, anomalies). 100% local, privacy-first, pt-br.",
+  "author": {
+    "name": "Rafael Melgaco",
+    "email": "rafael@maudibrasil.com.br",
+    "url": "https://github.com/melgarafael"
+  },
+  "homepage": "https://github.com/melgarafael/obsidian-master-kit",
+  "repository": "https://github.com/melgarafael/obsidian-master-kit",
+  "license": "MIT",
+  "keywords": [
+    "obsidian",
+    "second-brain",
+    "knowledge-management",
+    "ai-memory",
+    "pt-br",
+    "markdown",
+    "zettelkasten"
+  ],
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/post-vault-write.py\""
+          }
+        ]
+      }
+    ]
+  }
+}
